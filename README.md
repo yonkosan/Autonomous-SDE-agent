@@ -1,190 +1,170 @@
-# Autonomous AI Agent (Interview Assignment - Minimal)
+# Autonomous AI Agent
 
-This project is a **minimal, workable implementation** of your LLD:
-- Custom ReAct-style loop (no LangChain)
+I built this project as a practical autonomous agent with a simple architecture and clean setup.
+
+What this project includes:
+- Custom ReAct-style agent loop (no LangChain)
 - Tool calling (`web_search`, `web_scrape`, `vector_search`, `drive_metadata_search`)
-- Google Drive OAuth + incremental ingestion
-- Embedding + vector retrieval (Qdrant optional, in-memory fallback available)
-- Next.js dashboard with:
-  - Connect Google Drive
-  - Sync Drive Data
-  - Chat input
-  - Live step polling
-  - Markdown answer + clickable citations
+- Google Drive OAuth + incremental sync
+- Folder-scoped Drive access (you pick one folder in UI)
+- Embeddings + vector retrieval (Qdrant optional, in-memory fallback available)
+- Next.js frontend with live step updates, markdown answer rendering, and citations
 
-## 1) Project Structure
+## Project Structure
 
 ```txt
 autonomous-agent-interview/
-  backend/   -> Express + TypeScript API and agent loop
-  frontend/  -> Next.js + Tailwind UI
+  backend/   -> Express + TypeScript API + agent orchestration
+  frontend/  -> Next.js UI
 ```
 
----
+## Prerequisites
 
-## 2) Prerequisites
-
-Install these once on your machine:
+Please install these first:
 1. Node.js 20+
 2. npm 10+
-3. A code editor (VS Code)
+3. VS Code (or any editor)
 
----
+## Required Keys / Services
 
-## 3) API Keys / Services You Need
+### 1) OpenAI API Key (Required)
+1. Open https://platform.openai.com/
+2. Create an API key
+3. Put it in `backend/.env` as `OPENAI_API_KEY`
 
-### A) OpenAI API Key (Required)
-1. Go to https://platform.openai.com/
-2. Create or open your account
-3. Create an API key
-4. Keep it safe; you will paste it into `backend/.env`
-
-### B) Google OAuth Client (Required for Drive)
-1. Open Google Cloud Console: https://console.cloud.google.com/
-2. Create a project (or select existing)
+### 2) Google OAuth Client (Required for Drive)
+1. Open https://console.cloud.google.com/
+2. Create/select a project
 3. Enable **Google Drive API**
-4. Go to **APIs & Services > OAuth consent screen** and configure app (External/Internal based on your account)
-5. Go to **Credentials > Create Credentials > OAuth client ID**
-6. Application type: **Web application**
-7. Add Authorized redirect URI:
+4. Configure OAuth consent screen
+5. Create OAuth client credentials (Web application)
+6. Add this redirect URI:
    - `http://localhost:4000/api/auth/google/callback`
-8. Save and copy:
+7. Copy values into backend `.env`:
    - `GOOGLE_CLIENT_ID`
    - `GOOGLE_CLIENT_SECRET`
 
-### C) Serper API Key (Optional but recommended for `web_search`)
-1. Go to https://serper.dev/
-2. Sign up and copy key
-3. Add it as `SERPER_API_KEY`
+### 3) Serper API Key (Optional)
+If you want live web search via `web_search` tool:
+1. Open https://serper.dev/
+2. Create account and copy key
+3. Add `SERPER_API_KEY` in backend `.env`
 
-### D) Qdrant Cloud (Optional but recommended for persistence)
-1. Go to https://cloud.qdrant.io/
+### 4) Qdrant Cloud (Optional)
+If you want persistent vectors:
+1. Open https://cloud.qdrant.io/
 2. Create a free cluster
-3. Copy:
+3. Add:
    - `QDRANT_URL`
    - `QDRANT_API_KEY`
-4. If you skip this, project still works with in-memory vector storage (data resets on backend restart)
 
----
+If you skip Qdrant, it still works, but vectors are in-memory and reset when backend restarts.
 
-## 4) Backend Setup (Step by Step)
+## Backend Setup
 
-1. Open terminal in `autonomous-agent-interview/backend`
-2. Install dependencies:
+From `autonomous-agent-interview/backend`:
+
+1. Install packages
    ```bash
    npm install
    ```
-3. Create `.env` from example:
+
+2. Create env file
    ```bash
    cp .env.example .env
    ```
-   On PowerShell use:
+   PowerShell:
    ```powershell
    Copy-Item .env.example .env
    ```
-4. Edit `.env` and set at least:
+
+3. Fill `.env` with at least:
    - `OPENAI_API_KEY`
    - `GOOGLE_CLIENT_ID`
    - `GOOGLE_CLIENT_SECRET`
    - `GOOGLE_REDIRECT_URI=http://localhost:4000/api/auth/google/callback`
-5. (Optional) Set:
-   - `SERPER_API_KEY`
-   - `QDRANT_URL`, `QDRANT_API_KEY`
-6. Start backend:
+
+4. Start backend
    ```bash
    npm run dev
    ```
-7. Verify health endpoint:
-   - Open: `http://localhost:4000/api/health`
 
----
+5. Health check
+   - `http://localhost:4000/api/health`
 
-## 5) Frontend Setup (Step by Step)
+## Frontend Setup
 
-1. Open second terminal in `autonomous-agent-interview/frontend`
-2. Install dependencies:
+From `autonomous-agent-interview/frontend`:
+
+1. Install packages
    ```bash
    npm install
    ```
-3. Create `.env.local`:
+
+2. Create frontend env
    ```bash
    cp .env.example .env.local
    ```
-   On PowerShell:
+   PowerShell:
    ```powershell
    Copy-Item .env.example .env.local
    ```
-4. Confirm `NEXT_PUBLIC_BACKEND_URL=http://localhost:4000`
-5. Start frontend:
+
+3. Ensure:
+   - `NEXT_PUBLIC_BACKEND_URL=http://localhost:4000`
+
+4. Start frontend
    ```bash
    npm run dev
    ```
-6. Open app:
+
+5. Open
    - `http://localhost:3000`
 
----
-
-## 6) First Run Flow
+## How to Use (End-to-End)
 
 1. Click **Connect to Google Drive**
-2. Complete Google OAuth consent in browser tab
-3. Click **Choose Drive Folder** and select exactly one folder from the popup
-4. Click **Use This Folder** (this resets previous index to enforce folder-only scope)
+2. Complete OAuth in the opened tab
+3. Click **Choose Drive Folder**
+4. Pick exactly one folder and click **Use This Folder**
 5. Click **Sync Drive Data**
-6. Wait for sync status message (files discovered/processed/chunks)
-7. Enter a chat task and click **Run Agent**
-8. Watch live step updates
-9. Review markdown final answer and citations
+6. Wait for sync result message
+7. Ask your question in chat and click **Run Agent**
+8. Watch step-by-step progress and final response with citations
 
----
+Important: once a folder is selected, sync is restricted to that folder scope only (including its child folders).
 
-## 7) Cost-Control Defaults (Important for Interview)
+## Cost-Saving Choices
 
-This project is intentionally configured for lower cost:
-- Chat model default: `gpt-4o-mini`
-- Embedding model: `text-embedding-3-small`
-- Max steps default: 10
-- Web search returns only top few results
-- Scraped text is truncated before passing to model
+To keep usage cheap while still functional:
+- Chat model: `gpt-4o-mini`
+- Embeddings: `text-embedding-3-small`
+- Agent steps default: 10
+- Web results are intentionally limited
+- Scraped page text is truncated before model call
 
-Recommended interview-safe usage:
-- Keep tasks focused and short
-- Sync only needed Drive files
-- Avoid repeated broad web searches
-
----
-
-## 8) Backend API Summary
+## API Endpoints
 
 - `GET /api/health`
 - `GET /api/auth/google`
 - `GET /api/auth/google/callback`
-- `POST /api/drive/sync`
 - `GET /api/drive/folders`
 - `GET /api/drive/folder-selection`
 - `POST /api/drive/folder-selection` body: `{ "folderId": "..." }`
+- `POST /api/drive/sync`
 - `POST /api/agent/run` body: `{ "task": "...", "maxSteps": 10 }`
 - `GET /api/agent/jobs/:jobId`
 
----
+## Notes
 
-## 9) Important Notes
+- OAuth tokens are stored in `backend/.data/`
+- Selected folder is saved in `backend/.data/selected_folder.json`
+- If Drive token expires, reconnect using **Connect to Google Drive**
+- If Qdrant is not configured, resync after backend restart
 
-- OAuth and local token files are stored under `backend/.data/`
-- Folder selection is persisted in `backend/.data/selected_folder.json`
-- If Google token expires, reconnect via **Connect to Google Drive**
-- If you use in-memory vectors (no Qdrant), resync after backend restart
-- This code is intentionally simple/minimal for assignment reliability
+## If Setup Fails
 
----
-
-## 10) What I Need From You (If Not Ready Yet)
-
-If you want me to fully production-wire this on your machine, share these values (redact safely if needed):
-1. `OPENAI_API_KEY`
-2. `GOOGLE_CLIENT_ID`
-3. `GOOGLE_CLIENT_SECRET`
-4. Optional `SERPER_API_KEY`
-5. Optional `QDRANT_URL` + `QDRANT_API_KEY`
-
-Then I can help you verify each endpoint and do a final smoke test sequence.
+Quick things to check first:
+1. backend terminal logs
+2. frontend terminal logs
+3. `.env` variable names are present (no need to print secret values)
