@@ -48,6 +48,17 @@ function collectCitations(toolOutputs: Array<{ toolName: string; output: unknown
         });
       });
     }
+
+    if (item.toolName === 'drive_metadata_search' && Array.isArray(output?.matches)) {
+      output.matches.slice(0, 5).forEach((result: any) => {
+        citations.push({
+          sourceType: 'google_drive',
+          title: result.fileName ?? 'Drive document',
+          url: result.url ?? '',
+          snippet: result.modifiedTime ? `Modified: ${result.modifiedTime}` : 'Drive file metadata'
+        });
+      });
+    }
   }
 
   return citations;
