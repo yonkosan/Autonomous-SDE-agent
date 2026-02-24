@@ -24,14 +24,27 @@ function isIgnorablePdfWarning(message: string): boolean {
 
 async function parsePdfSilently(buffer: Buffer): Promise<string> {
   const originalWarn = console.warn;
+  const originalLog = console.log;
 
-  console.warn = (...args: unknown[]) => {
+  const suppressor = (...args: unknown[]) => {
     const firstArg = String(args[0] ?? '');
-    if (isIgnorablePdfWarning(firstArg)) {
+    if (isIgnorablePdfWarning(firstArg) || firstArg.startsWith('Warning:')) {
       return;
     }
 
-    originalWarn(...args);
+    return false;
+  };
+
+  console.warn = (...args: unknown[]) => {
+    if (suppressor(...args) === false) {
+      originalWarn(...args);
+    }
+  };
+
+  console.log = (...args: unknown[]) => {
+    if (suppressor(...args) === false) {
+      originalLog(...args);
+    }
   };
 
   try {
@@ -39,6 +52,7 @@ async function parsePdfSilently(buffer: Buffer): Promise<string> {
     return parsed.text ?? '';
   } finally {
     console.warn = originalWarn;
+    console.log = originalLog;
   }
 }
 
@@ -201,11 +215,10 @@ async function embedBatch(texts: string[]): Promise<number[][]> {
 
 export async function syncGoogleDrive(): Promise<SyncResult> {
   const drive = await getDriveClient();
-  const selectedFolder = await getSelectedDriveFolder();
-
-  if (!selectedFolder) {
-    throw new Error('Please choose a Google Drive folder first.');
-  }
+  const selectedFolder = (await getSelectedDriveFolder()) ?? {
+    folderId: 'root',
+    folderName: 'My Drive (Root)'
+  };
 
   const scopedFolderIds = await getFolderAndDescendantIds(drive, selectedFolder.folderId);
   const lastSync = await getLastSyncTimestamp();

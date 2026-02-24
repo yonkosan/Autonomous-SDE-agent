@@ -24,10 +24,24 @@ export interface AgentResult {
   stepsTaken: number;
 }
 
+export interface AgentTraceItem {
+  title: string;
+  url?: string;
+  snippet?: string;
+}
+
+export interface AgentTrace {
+  toolName: string;
+  step: number;
+  summary: string;
+  items: AgentTraceItem[];
+}
+
 export interface AgentJob {
   id: string;
   status: 'running' | 'completed' | 'error';
   steps: Array<{ step: number; message: string; toolName?: string }>;
+  traces: AgentTrace[];
   result?: AgentResult;
   error?: string;
 }

@@ -15,16 +15,18 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 interface Props {
   onSyncComplete: (message: string) => void;
   onFolderSelectionChange?: (folderName: string) => void;
+  onSyncProgressChange?: (progress: number) => void;
 }
 
-export function SettingsPanel({ onSyncComplete, onFolderSelectionChange }: Props) {
+export function SettingsPanel({ onSyncComplete, onFolderSelectionChange, onSyncProgressChange }: Props) {
   const [isSyncing, setIsSyncing] = useState(false);
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
   const [isSavingFolder, setIsSavingFolder] = useState(false);
   const [isLoadingFolders, setIsLoadingFolders] = useState(false);
   const [folders, setFolders] = useState<DriveFolder[]>([]);
-  const [selectedFolderId, setSelectedFolderId] = useState<string>('');
-  const [selectedFolderName, setSelectedFolderName] = useState<string>('No folder selected');
+  const [selectedFolderId, setSelectedFolderId] = useState<string>('root');
+  const [selectedFolderName, setSelectedFolderName] = useState<string>('My Drive (Root)');
+  const [hasExplicitFolderConfirmation, setHasExplicitFolderConfirmation] = useState(false);
 
   useEffect(() => {
     const loadCurrentSelection = async () => {
@@ -34,9 +36,10 @@ export function SettingsPanel({ onSyncComplete, onFolderSelectionChange }: Props
           setSelectedFolderId(selected.folderId);
           setSelectedFolderName(selected.folderName);
           onFolderSelectionChange?.(selected.folderName);
+          setHasExplicitFolderConfirmation(true);
         }
       } catch {
-        // Keep defaults; user can reconnect/select again.
+        // Keep default root scope; user can reconnect/select again.
       }
     };
 
@@ -48,18 +51,23 @@ export function SettingsPanel({ onSyncComplete, onFolderSelectionChange }: Props
   };
 
   const handleSync = async () => {
-    if (!selectedFolderId) {
-      onSyncComplete('Please choose a Google Drive folder before syncing.');
+    if (!hasExplicitFolderConfirmation) {
+      onSyncComplete('Choose which folder to give access. Default is My Drive (Root).');
+      await openFolderModal();
       return;
     }
 
     setIsSyncing(true);
+    onSyncProgressChange?.(15);
     try {
+      onSyncProgressChange?.(45);
       const result = await triggerDriveSync();
+      onSyncProgressChange?.(100);
       onSyncComplete(
         `Sync complete. Discovered: ${result.filesDiscovered}, Processed: ${result.filesProcessed}, Chunks: ${result.chunksCreated}`
       );
     } catch (error) {
+      onSyncProgressChange?.(0);
       onSyncComplete((error as Error).message);
     } finally {
       setIsSyncing(false);
@@ -77,6 +85,9 @@ export function SettingsPanel({ onSyncComplete, onFolderSelectionChange }: Props
       if (currentSelection?.folderId) {
         setSelectedFolderId(currentSelection.folderId);
         setSelectedFolderName(currentSelection.folderName);
+      } else {
+        setSelectedFolderId('root');
+        setSelectedFolderName('My Drive (Root)');
       }
     } catch (error) {
       onSyncComplete((error as Error).message);
@@ -96,6 +107,7 @@ export function SettingsPanel({ onSyncComplete, onFolderSelectionChange }: Props
       const selected = await setDriveFolderSelection(selectedFolderId);
       setSelectedFolderName(selected.folderName);
       onFolderSelectionChange?.(selected.folderName);
+      setHasExplicitFolderConfirmation(true);
       onSyncComplete(`Folder selected: ${selected.folderName}. Previous index was reset to enforce folder-only access.`);
       setIsFolderModalOpen(false);
     } catch (error) {
@@ -123,7 +135,7 @@ export function SettingsPanel({ onSyncComplete, onFolderSelectionChange }: Props
             <Button type="button" variant="outline" onClick={openFolderModal}>
               Choose Drive Folder
             </Button>
-            <Button type="button" onClick={handleSync} disabled={isSyncing || !selectedFolderId}>
+            <Button type="button" onClick={handleSync} disabled={isSyncing}>
               {isSyncing ? 'Syncing...' : 'Sync Drive Data'}
             </Button>
           </div>

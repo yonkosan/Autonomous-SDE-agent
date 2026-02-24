@@ -37,10 +37,24 @@ export interface AgentStepLog {
   toolName?: string;
 }
 
+export interface AgentTraceItem {
+  title: string;
+  url?: string;
+  snippet?: string;
+}
+
+export interface AgentTrace {
+  toolName: string;
+  step: number;
+  summary: string;
+  items: AgentTraceItem[];
+}
+
 export interface AgentJob {
   id: string;
   status: 'running' | 'completed' | 'error';
   steps: AgentStepLog[];
+  traces: AgentTrace[];
   result?: AgentResult;
   error?: string;
 }

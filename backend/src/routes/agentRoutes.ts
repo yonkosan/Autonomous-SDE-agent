@@ -1,6 +1,6 @@
 import { Request, Response, Router } from 'express';
 import { v4 as uuidv4 } from 'uuid';
-import { runAgentLoop } from '../agent/agentLoopManager.js';
+import { runAgentLoop } from '../../../agent/agentLoopManager.js';
 import { createJob, failJob, getJob, completeJob } from '../services/jobStore.js';
 
 export const agentRouter = Router();
@@ -15,7 +15,7 @@ agentRouter.post('/run', async (req: Request, res: Response) => {
   }
 
   const jobId = uuidv4();
-  createJob({ id: jobId, status: 'running', steps: [] });
+  createJob({ id: jobId, status: 'running', steps: [], traces: [] });
 
   runAgentLoop({ task, maxSteps, jobId })
     .then((result) => completeJob(jobId, result))

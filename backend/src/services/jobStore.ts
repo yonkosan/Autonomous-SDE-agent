@@ -1,4 +1,4 @@
-import { AgentJob, AgentResult } from '../types.js';
+import { AgentJob, AgentResult, AgentTrace } from '../types.js';
 
 const jobs = new Map<string, AgentJob>();
 
@@ -19,6 +19,13 @@ export function addJobStep(jobId: string, message: string, toolName?: string): v
     message,
     toolName
   });
+}
+
+export function addJobTrace(jobId: string, trace: AgentTrace): void {
+  const job = jobs.get(jobId);
+  if (!job) return;
+
+  job.traces.push(trace);
 }
 
 export function completeJob(jobId: string, result: AgentResult): void {

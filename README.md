@@ -1,14 +1,53 @@
 # Autonomous AI Agent
 
-I built this project as a practical autonomous agent with a simple architecture and clean setup.
+The app lets me connect Drive, choose an access scope folder, sync data, and then ask grounded questions with visible reasoning traces.
 
 What this project includes:
 - Custom ReAct-style agent loop (no LangChain)
 - Tool calling (`web_search`, `web_scrape`, `vector_search`, `drive_metadata_search`)
-- Google Drive OAuth + incremental sync
-- Folder-scoped Drive access (you pick one folder in UI)
+- Google Drive OAuth + scoped incremental sync
+- Folder access picker (default scope: whole Drive root)
 - Embeddings + vector retrieval (Qdrant optional, in-memory fallback available)
-- Next.js frontend with live step updates, markdown answer rendering, and citations
+- One-page neon dashboard with progress bars, source traces, and citation rendering
+
+## What Is Unique Here
+
+- The backend is intentionally framework-light: direct OpenAI tool loop, explicit tool registry, and clear control over each step.
+- Drive retrieval is scope-controlled by folder selection and exposed visibly in UI.
+- The UI shows not just final answer, but also the sources/chunks used while generating.
+
+## Transferable Practices
+
+The patterns here can be reused in other applications:
+- **Tool-Oriented Agent Design**: easy to add new domain tools without changing the entire agent.
+- **Scope-Based Data Access**: apply same folder/project/tenant access boundaries in enterprise apps.
+- **Trace-First UI**: real-time process visibility improves trust and debugging for AI features.
+- **Cost-Aware Defaults**: model/tool limits can be tuned for product stage and budget.
+
+## High-Level Architecture
+
+1. **Frontend** sends user task and polls job status.
+2. **Backend API** creates async job and runs orchestrator.
+3. **Agent module** loops: reason -> call tool -> read output -> continue.
+4. **Tools** retrieve web and Drive context.
+5. **Result** returns final answer + citations + traces for UI rendering.
+
+### Sync Architecture (Drive)
+
+1. OAuth connect to Drive.
+2. Choose folder scope (or keep root default).
+3. Sync service fetches only allowed files.
+4. Text is chunked and embedded.
+5. Chunks are upserted to vector store.
+
+## Project Structure
+
+```txt
+autonomous-agent-interview/
+   agent/      -> core orchestration loop + prompts
+   backend/    -> API routes, services, tools, persistence
+   frontend/   -> one-page dashboard UI
+```
 
 ## Project Structure
 
@@ -132,6 +171,8 @@ From `autonomous-agent-interview/frontend`:
 7. Ask your question in chat and click **Run Agent**
 8. Watch step-by-step progress and final response with citations
 
+By default, if no explicit folder is selected, scope is **My Drive (Root)**.
+
 Important: once a folder is selected, sync is restricted to that folder scope only (including its child folders).
 
 ## Cost-Saving Choices
@@ -161,6 +202,14 @@ To keep usage cheap while still functional:
 - Selected folder is saved in `backend/.data/selected_folder.json`
 - If Drive token expires, reconnect using **Connect to Google Drive**
 - If Qdrant is not configured, resync after backend restart
+
+## Reusing This Repository
+
+If you want to use this repo as a base for another AI product, I recommend:
+1. Keep the `agent/` loop and tool registry pattern.
+2. Swap Drive tools for your own data connectors.
+3. Keep traces and progress UI as product transparency layer.
+4. Add auth/tenancy and persistent DB for production.
 
 ## If Setup Fails
 
