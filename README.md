@@ -1,219 +1,246 @@
-# Autonomous AI Agent
+<img width="1328" height="861" alt="Screenshot 2026-02-21 at 9 11 11 PM" src="https://github.com/user-attachments/assets/cf63d1c0-ecab-46ed-8e6a-54341e14304a" />
+link to demo https://drive.google.com/file/d/1lw6LXK4Ny50znY8RbZ-Kjds9JXju7kXO/view?usp=sharing
 
-The app lets me connect Drive, choose an access scope folder, sync data, and then ask grounded questions with visible reasoning traces.
+# Libra AI Agent
 
-What this project includes:
-- Custom ReAct-style agent loop (no LangChain)
-- Tool calling (`web_search`, `web_scrape`, `vector_search`, `drive_metadata_search`)
-- Google Drive OAuth + scoped incremental sync
-- Folder access picker (default scope: whole Drive root)
-- Embeddings + vector retrieval (Qdrant optional, in-memory fallback available)
-- One-page neon dashboard with progress bars, source traces, and citation rendering
+## Project Highlights
 
-## What Is Unique Here
-
-- The backend is intentionally framework-light: direct OpenAI tool loop, explicit tool registry, and clear control over each step.
-- Drive retrieval is scope-controlled by folder selection and exposed visibly in UI.
-- The UI shows not just final answer, but also the sources/chunks used while generating.
-
-## Transferable Practices
-
-The patterns here can be reused in other applications:
-- **Tool-Oriented Agent Design**: easy to add new domain tools without changing the entire agent.
-- **Scope-Based Data Access**: apply same folder/project/tenant access boundaries in enterprise apps.
-- **Trace-First UI**: real-time process visibility improves trust and debugging for AI features.
-- **Cost-Aware Defaults**: model/tool limits can be tuned for product stage and budget.
-
-## High-Level Architecture
-
-1. **Frontend** sends user task and polls job status.
-2. **Backend API** creates async job and runs orchestrator.
-3. **Agent module** loops: reason -> call tool -> read output -> continue.
-4. **Tools** retrieve web and Drive context.
-5. **Result** returns final answer + citations + traces for UI rendering.
-
-### Sync Architecture (Drive)
-
-1. OAuth connect to Drive.
-2. Choose folder scope (or keep root default).
-3. Sync service fetches only allowed files.
-4. Text is chunked and embedded.
-5. Chunks are upserted to vector store.
-
-## Project Structure
-
-```txt
-autonomous-agent-interview/
-   agent/      -> core orchestration loop + prompts
-   backend/    -> API routes, services, tools, persistence
-   frontend/   -> one-page dashboard UI
+```
+agent_ui_backend/
+├── agent/      ← Agent core (TypeScript) — tool loop, Drive, Qdrant vector db
+├── backend/    ← API server — OAuth, SSE streaming, rate limiting
+└── frontend/   ← React — polished research UI
 ```
 
-## Project Structure
+**Stack:**
 
-```txt
-autonomous-agent-interview/
-  backend/   -> Express + TypeScript API + agent orchestration
-  frontend/  -> Next.js UI
+- Node.js / TypeScript
+- OpenAI (GPT-4o-mini + text-embedding-3-small)
+- Qdrant (vector db)
+- Serper.dev (web search)
+- Google Drive API
+- React + Tailwind
+
+---
+
+## Complete Folder Structure
+
+```
+AGENT_UI_BACKEND/
+│
+├── agent/
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── .env.example
+│   │
+│   ├── index.ts
+│   │
+│   ├── types/
+│   │   └── index.ts
+│   │
+│   ├── core/
+│   │   ├── agentLoop.ts
+│   │   ├── llmClient.ts
+│   │   ├── systemPrompt.ts
+│   │   └── driveTokenStore.ts
+│   │
+│   ├── tools/
+│   │   ├── definitions.ts
+│   │   ├── executor.ts
+│   │   ├── webSearch.ts
+│   │   ├── webScrape.ts
+│   │   ├── driveSearch.ts
+│   │   └── vectorSearch.ts
+│   │
+│   └── vector/
+│       ├── vectorStore.ts
+│       └── ingestion.ts
+│
+├── backend/
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── .env.example
+│   │
+│   └── src/
+│       ├── server.ts
+│       │
+│       ├── routes/
+│       │   ├── auth.ts
+│       │   ├── agent.ts
+│       │   └── drive.ts
+│       │
+│       ├── services/
+│       │   ├── singletons.ts
+│       │   └── sse.ts
+│       │
+│       └── middleware/
+│           └── errorHandler.ts
+│
+└── frontend/
+    ├── package.json
+    ├── tsconfig.json
+    ├── vite.config.ts
+    ├── tailwind.config.js
+    ├── postcss.config.js
+    ├── index.html
+    │
+    └── src/
+        ├── main.tsx
+        ├── App.tsx
+        ├── index.css
+        │
+        ├── types/
+        │   └── index.ts
+        │
+        ├── lib/
+        │   └── api.ts
+        │
+        ├── hooks/
+        │   ├── useAgent.ts
+        │   └── useDriveStatus.ts
+        │
+        └── components/
+            ├── TaskInput.tsx
+            ├── DrivePanel.tsx
+            ├── StepTrace.tsx
+            ├── ResultPanel.tsx
+            └── RunningIndicator.tsx
 ```
 
-## Prerequisites
+---
 
-Please install these first:
-1. Node.js 20+
-2. npm 10+
-3. VS Code (or any editor)
+## How to Run the Project
 
-## Required Keys / Services
+### 1. Clone the repo
 
-### 1) OpenAI API Key (Required)
-1. Open https://platform.openai.com/
-2. Create an API key
-3. Put it in `backend/.env` as `OPENAI_API_KEY`
+```
+git clone <repo-url>
+cd agent_ui_backend
+```
 
-### 2) Google OAuth Client (Required for Drive)
-1. Open https://console.cloud.google.com/
-2. Create/select a project
-3. Enable **Google Drive API**
-4. Configure OAuth consent screen
-5. Create OAuth client credentials (Web application)
-6. Add this redirect URI:
-   - `http://localhost:4000/api/auth/google/callback`
-7. Copy values into backend `.env`:
-   - `GOOGLE_CLIENT_ID`
-   - `GOOGLE_CLIENT_SECRET`
+### 2. Set up environment variables
 
-### 3) Serper API Key (Optional)
-If you want live web search via `web_search` tool:
-1. Open https://serper.dev/
-2. Create account and copy key
-3. Add `SERPER_API_KEY` in backend `.env`
+Copy the example files and fill in your keys:
+```bash
+cp agent/.env.example agent/.env
+cp backend/.env.example backend/.env
+```
 
-### 4) Qdrant Cloud (Optional)
-If you want persistent vectors:
-1. Open https://cloud.qdrant.io/
-2. Create a free cluster
-3. Add:
-   - `QDRANT_URL`
-   - `QDRANT_API_KEY`
+Both files need the same values:
+```env
+OPENAI_API_KEY=sk-...
+SERPER_API_KEY=...
+GOOGLE_CLIENT_ID=....apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-...
+APP_BASE_URL=http://localhost:3000
+FRONTEND_URL=http://localhost:5173
+PORT=3000
+SESSION_SECRET=any-long-random-string
+QDRANT_URL=https://your-cluster-url.cloud.qdrant.io
+QDRANT_API_KEY=your-qdrant-api-key
+# ── Optional: restrict ingestion to a specific Google Drive folder ──
+# If set, only files inside this folder will be ingested and searched.
+# If left empty, the entire Drive will be used.
+#
+# To find your folder ID:
+# 1. Open the folder in Google Drive
+# 2. Copy the last part of the URL:
+#    drive.google.com/drive/folders/THIS_PART_IS_THE_ID
+#
+DRIVE_FOLDER_ID=
+```
+---
 
-If you skip Qdrant, it still works, but vectors are in-memory and reset when backend restarts.
+### 3. Install dependencies
 
-## Backend Setup
+```
+cd agent
+npm install
 
-From `autonomous-agent-interview/backend`:
+cd ../backend
+npm install
 
-1. Install packages
-   ```bash
-   npm install
-   ```
+cd ../frontend
+npm install
+```
 
-2. Create env file
-   ```bash
-   cp .env.example .env
-   ```
-   PowerShell:
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+---
 
-3. Fill `.env` with at least:
-   - `OPENAI_API_KEY`
-   - `GOOGLE_CLIENT_ID`
-   - `GOOGLE_CLIENT_SECRET`
-   - `GOOGLE_REDIRECT_URI=http://localhost:4000/api/auth/google/callback`
+### 4. Build agent
 
-4. Start backend
-   ```bash
-   npm run dev
-   ```
+```
+cd agent
+npm run build
+```
 
-5. Health check
-   - `http://localhost:4000/api/health`
+---
 
-## Frontend Setup
+### 5. Start backend and frontend
 
-From `autonomous-agent-interview/frontend`:
+Terminal 1:
+```
+cd backend
+npm run dev
+```
 
-1. Install packages
-   ```bash
-   npm install
-   ```
+Terminal 2:
+```
+cd frontend
+npm run dev
+```
 
-2. Create frontend env
-   ```bash
-   cp .env.example .env.local
-   ```
-   PowerShell:
-   ```powershell
-   Copy-Item .env.example .env.local
-   ```
+---
 
-3. Ensure:
-   - `NEXT_PUBLIC_BACKEND_URL=http://localhost:4000`
+### 6. Open in browser
 
-4. Start frontend
-   ```bash
-   npm run dev
-   ```
+```
+http://localhost:5173
+```
 
-5. Open
-   - `http://localhost:3000`
+- Click **Connect Drive**
+- Authorize Google
+- Ingestion starts automatically
+- Enter a task and press Enter
 
-## How to Use (End-to-End)
+---
 
-1. Click **Connect to Google Drive**
-2. Complete OAuth in the opened tab
-3. Click **Choose Drive Folder**
-4. Pick exactly one folder and click **Use This Folder**
-5. Click **Sync Drive Data**
-6. Wait for sync result message
-7. Ask your question in chat and click **Run Agent**
-8. Watch step-by-step progress and final response with citations
+## How It Works
 
-By default, if no explicit folder is selected, scope is **My Drive (Root)**.
+```
+Browser (localhost:5173)
+        │
+        │ POST /api/agent/run
+        │
+        ▼
+Express Backend (localhost:3000)
+        │
+        ▼
+Agent Module
+├── LLMClient → OpenAI API
+├── webSearch → Serper.dev
+├── webScrape → fetch
+├── driveSearch → Google Drive API
+└── vectorSearch → Qdrant vectordb
+```
 
-Important: once a folder is selected, sync is restricted to that folder scope only (including its child folders).
+---
 
-## Cost-Saving Choices
+## Google OAuth Flow
 
-To keep usage cheap while still functional:
-- Chat model: `gpt-4o-mini`
-- Embeddings: `text-embedding-3-small`
-- Agent steps default: 10
-- Web results are intentionally limited
-- Scraped page text is truncated before model call
-
-## API Endpoints
-
-- `GET /api/health`
-- `GET /api/auth/google`
-- `GET /api/auth/google/callback`
-- `GET /api/drive/folders`
-- `GET /api/drive/folder-selection`
-- `POST /api/drive/folder-selection` body: `{ "folderId": "..." }`
-- `POST /api/drive/sync`
-- `POST /api/agent/run` body: `{ "task": "...", "maxSteps": 10 }`
-- `GET /api/agent/jobs/:jobId`
-
-## Notes
-
-- OAuth tokens are stored in `backend/.data/`
-- Selected folder is saved in `backend/.data/selected_folder.json`
-- If Drive token expires, reconnect using **Connect to Google Drive**
-- If Qdrant is not configured, resync after backend restart
-
-## Reusing This Repository
-
-If you want to use this repo as a base for another AI product, I recommend:
-1. Keep the `agent/` loop and tool registry pattern.
-2. Swap Drive tools for your own data connectors.
-3. Keep traces and progress UI as product transparency layer.
-4. Add auth/tenancy and persistent DB for production.
-
-## If Setup Fails
-
-Quick things to check first:
-1. backend terminal logs
-2. frontend terminal logs
-3. `.env` variable names are present (no need to print secret values)
+```
+Browser
+   │
+   ├── GET /auth/drive
+   │
+   ▼
+Google Consent Screen
+   │
+   ▼
+GET /auth/callback
+   │
+   ▼
+Backend stores tokens
+   │
+   ▼
+Redirect to frontend
+```

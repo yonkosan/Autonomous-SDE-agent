@@ -1,7 +1,16 @@
+# Dependencies 
 node_modules/
+
+# Compiled TypeScript output
+dist/
+
+# Environment files 
 .env
-.env.local
-.env.*.local
-backend/dist/
-backend/.data/
-frontend/.next/
+.env.example 
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor folders
+.vscode/
+.idea/
